@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>期中期末定期評量看板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<link href="bpmf.css" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff8ec; --ink:#5a4636; --soft:#9c8573;
+    --pink:#ff9bb3; --pink-l:#ffe1e8;
+    --mint:#7fd8be; --mint-l:#dcf7ee;
+    --sky:#8ecbff; --sky-l:#e1f1ff;
+    --sun:#ffd166; --sun-l:#fff2c9;
+    --coral:#ff7a6b; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Huninn","jf open 粉圓","PingFang TC","Microsoft JhengHei",sans-serif;
+    color:var(--ink);
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(circle at 20px 20px, #ffe3d1 3px, transparent 4px),
+      radial-gradient(circle at 60px 60px, #d9f0ff 3px, transparent 4px);
+    background-size:80px 80px;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  .wrap{max-width:1500px;margin:0 auto;padding:clamp(12px,2cqw,28px);display:flex;flex-direction:column;gap:clamp(12px,1.6cqw,22px);min-height:100vh}
+
+  /* header */
+  header{display:grid;grid-template-columns:minmax(max-content,1fr) auto 1fr;align-items:center;gap:16px}
+  .hint-wrap{justify-self:end}
+  @media (max-width:900px){header{grid-template-columns:1fr}.hint-wrap{justify-self:center}}
+  .title{display:flex;align-items:center;gap:14px}
+  .title h1{margin:0;font-size:clamp(26px,3.2cqw,50px);letter-spacing:4px;font-weight:normal;white-space:nowrap}
+  .title h1 span{background:linear-gradient(transparent 60%, var(--sun) 60%);padding:0 6px;border-radius:4px}
+  .badge{width:clamp(48px,5cqw,72px);height:clamp(48px,5cqw,72px)}
+  .clock{text-align:center}
+  .clock .date{font-size:clamp(18px,1.9cqw,30px);color:var(--soft)}
+  .clock .now{font-size:clamp(48px,6.2cqw,96px);line-height:1.05;letter-spacing:2px;font-variant-numeric:tabular-nums}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .credit{margin-left:auto;font-size:clamp(14px,1.3cqw,20px);color:var(--soft);letter-spacing:2px}
+  .btn{
+    font-family:inherit;font-size:clamp(14px,1.2cqw,18px);color:var(--ink);
+    background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer;
+    box-shadow:0 4px 0 var(--ink);transition:transform .08s, box-shadow .08s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .btn.pink{background:var(--pink-l)} .btn.mint{background:var(--mint-l)} .btn.sky{background:var(--sky-l)} .btn.sun{background:var(--sun-l)}
+
+  .sound-hint{
+    align-self:center;font-size:clamp(14px,1.2cqw,18px);background:var(--sun-l);border:2px dashed #e6b93f;
+    border-radius:999px;padding:6px 16px;cursor:pointer;animation:wiggle 2.4s ease-in-out infinite;
+  }
+  .sound-hint.hide{display:none}
+  @keyframes wiggle{0%,100%{transform:rotate(0)}5%{transform:rotate(-3deg)}10%{transform:rotate(3deg)}15%{transform:rotate(0)}}
+
+  /* main grid */
+  main{display:grid;grid-template-columns:1.6fr 1fr;gap:clamp(12px,1.6cqw,22px);flex:1}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  .card{
+    background:var(--card);border:4px solid var(--ink);border-radius:32px;
+    box-shadow:0 8px 0 var(--ink);padding:clamp(16px,2cqw,32px);position:relative;
+  }
+  .card .tag{
+    position:absolute;top:-20px;left:28px;background:var(--pink);color:#fff;border:3px solid var(--ink);
+    border-radius:999px;padding:4px 18px;font-size:clamp(14px,1.3cqw,20px);letter-spacing:2px;
+  }
+  .card.att .tag{background:var(--mint)}
+
+  /* exam card */
+  .exam{display:flex;flex-direction:column;gap:clamp(12px,1.8cqw,26px);justify-content:center}
+  .subject-row{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;margin-top:8px}
+  .subject{font-size:clamp(56px,8cqw,128px);line-height:1;letter-spacing:6px}
+  .period{font-size:clamp(24px,2.8cqw,44px);background:var(--sky-l);border:3px solid var(--ink);border-radius:20px;padding:6px 18px;font-variant-numeric:tabular-nums}
+  .status{font-size:clamp(22px,2.4cqw,38px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .status .big{font-size:clamp(48px,6.4cqw,104px);font-variant-numeric:tabular-nums;line-height:1}
+  .status.urgent .big{color:var(--coral);animation:beat 1s ease-in-out infinite}
+  @keyframes beat{50%{transform:scale(1.04)}}
+
+  /* progress */
+  .track-wrap{position:relative;padding-top:clamp(46px,5cqw,74px)}
+  .track{
+    height:clamp(34px,3.6cqw,54px);background:#f3ece4;border:4px solid var(--ink);border-radius:999px;overflow:hidden;position:relative;
+  }
+  .fill{
+    height:100%;width:0%;border-radius:999px;
+    background:repeating-linear-gradient(-45deg,var(--mint) 0 18px,#a6e8d4 18px 36px);
+    background-size:51px 51px;animation:stripe 1.4s linear infinite;transition:width .5s linear, background .5s;
+  }
+  .fill.urgent{background:repeating-linear-gradient(-45deg,var(--coral) 0 18px,#ffa79c 18px 36px);background-size:51px 51px}
+  .fill.done{background:repeating-linear-gradient(-45deg,var(--pink) 0 18px,#ffc0cf 18px 36px);background-size:51px 51px}
+  @keyframes stripe{to{background-position:51px 0}}
+  .runner{
+    position:absolute;top:0;left:0;width:clamp(52px,5.6cqw,84px);transform:translateX(-50%);transition:left .5s linear;
+  }
+  .runner svg{width:100%;display:block;animation:hop .6s ease-in-out infinite}
+  .runner.idle svg{animation:none}
+  @keyframes hop{50%{transform:translateY(-6px)}}
+  .goal{position:absolute;right:-6px;top:4px;width:clamp(40px,4.2cqw,62px)}
+  .ticks{display:flex;justify-content:space-between;font-size:clamp(14px,1.4cqw,22px);color:var(--soft);margin-top:8px;font-variant-numeric:tabular-nums}
+
+  /* attendance card */
+  .att{display:flex;flex-direction:column;gap:clamp(12px,1.6cqw,22px)}
+  .nums{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.2cqw,18px);margin-top:8px}
+  .num{border:3px solid var(--ink);border-radius:24px;padding:clamp(10px,1.2cqw,18px);text-align:center}
+  .num.a{background:var(--sky-l)} .num.b{background:var(--mint-l)}
+  .num .lbl{font-size:clamp(18px,1.8cqw,28px)}
+  .num .val{font-size:clamp(52px,6cqw,96px);line-height:1.05;font-variant-numeric:tabular-nums}
+  .num .val small{font-size:.4em;margin-left:4px}
+  .absent{border:3px solid var(--ink);border-radius:24px;padding:clamp(10px,1.2cqw,18px);background:var(--pink-l);flex:1}
+  .memo{border:3px dashed #e6b93f;border-radius:24px;padding:clamp(10px,1.2cqw,16px) clamp(12px,1.4cqw,20px);background:var(--sun-l)}
+  .memo .lbl{font-size:clamp(14px,1.2cqw,19px);color:var(--soft)}
+  .memo-tx{font-size:clamp(16px,1.55cqw,25px);line-height:1.4;white-space:pre-wrap;word-break:break-word;margin-top:4px}
+  .memo.empty{display:none}
+  .field textarea{font-family:inherit;font-size:20px;color:var(--ink);width:100%;padding:10px 14px;border:3px solid var(--ink);border-radius:16px;background:#fffdf8;outline:none;resize:vertical;line-height:1.5}
+  .field textarea:focus{background:var(--sun-l)}
+  .absent .lbl{font-size:clamp(18px,1.8cqw,28px);display:flex;justify-content:space-between;align-items:baseline}
+  .absent .lbl small{font-size:.75em;color:var(--soft)}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .chip{
+    min-width:clamp(48px,4.6cqw,72px);height:clamp(48px,4.6cqw,72px);border-radius:50%;background:#fff;border:3px solid var(--ink);
+    display:flex;align-items:center;justify-content:center;font-size:clamp(22px,2.4cqw,36px);font-variant-numeric:tabular-nums;padding:0 6px;
+  }
+  .chip:nth-child(3n+1){background:#fff} .chip:nth-child(3n+2){background:var(--sun-l)} .chip:nth-child(3n){background:var(--sky-l)}
+  .ab{display:flex;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:999px;background:#fff;padding:4px 18px 4px 4px}
+  .ab .chip{border:2px solid var(--ink);min-width:clamp(40px,3.8cqw,60px);height:clamp(40px,3.8cqw,60px);font-size:clamp(20px,2.2cqw,32px)}
+  .ab .why{font-size:clamp(18px,1.9cqw,30px)}
+  .rrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .rrow .no{min-width:64px;font-size:18px}
+  .rrow input{flex:1}
+  .rq{display:flex;gap:4px;flex-wrap:wrap}
+  .rq button{font-family:inherit;font-size:14px;border:2px solid var(--ink);background:var(--pink-l);border-radius:999px;padding:2px 8px;cursor:pointer;color:var(--ink)}
+  .allhere{font-size:clamp(26px,2.8cqw,44px);margin-top:12px}
+
+  footer{text-align:center;font-size:clamp(16px,1.6cqw,26px);color:var(--soft);letter-spacing:2px}
+
+  /* 注音 */
+  body.bpmf{font-family:"Bpmf Huninn","Huninn","jf open 粉圓","PingFang TC","Microsoft JhengHei",sans-serif}
+  body.bpmf .modal, body.bpmf .modal *{font-family:"Huninn","jf open 粉圓","PingFang TC","Microsoft JhengHei",sans-serif}
+  body.bpmf .title h1{letter-spacing:0}
+  body.bpmf .subject{letter-spacing:2px}
+
+  /* schedule strip */
+  .sched{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:clamp(10px,1.4cqw,20px)}
+  @media (max-width:1000px){.sched{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:700px){.sched{grid-template-columns:1fr}}
+  .sc{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;opacity:.7}
+  .sc .n{font-size:clamp(20px,2cqw,32px)}
+  .sc .tm{font-size:clamp(14px,1.3cqw,20px);color:var(--soft);font-variant-numeric:tabular-nums}
+  .sc .st{font-size:clamp(14px,1.3cqw,20px);border-radius:999px;padding:4px 12px;border:2px solid var(--ink);white-space:nowrap}
+  .sc.now{opacity:1;background:var(--sun-l);box-shadow:0 5px 0 var(--ink);transform:translateY(-3px)}
+  .sc.done .st{background:var(--mint-l)} .sc.now .st{background:var(--pink);color:#fff} .sc.wait .st{background:var(--sky-l)}
+  .daytabs{display:flex;gap:8px;margin:4px 0 12px}
+  .daytabs button{font-family:inherit;font-size:20px;color:var(--ink);border:3px solid var(--ink);border-radius:999px;background:#fff;padding:6px 22px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+  .daytabs button.on{background:var(--sun)}
+  .abtn{font-family:inherit;font-size:clamp(20px,2.2cqw,34px);background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:6px 18px 6px 12px;box-shadow:0 4px 0 var(--ink);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .abtn .bi{width:1.3em;height:1.3em;vertical-align:-.3em;margin-right:6px}
+  .abtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .abtn.on{background:var(--sun-l)}
+  .abtn[hidden]{display:none}
+  .sc .abtn{font-size:clamp(14px,1.2cqw,19px);padding:3px 10px 3px 6px;box-shadow:0 3px 0 var(--ink);margin-top:6px}
+  .aud{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;font-size:17px}
+  .aud .an{color:var(--soft);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .aud button,.aud label.pick{font-family:inherit;font-size:16px;border:2px solid var(--ink);border-radius:999px;padding:4px 12px;background:#fff;color:var(--ink);cursor:pointer}
+  .aud label.pick{background:var(--sky-l)}
+  .aud input[type=file]{display:none}
+  .subblk{border:3px dashed #e3d3c4;border-radius:18px;padding:12px 14px 4px;margin-bottom:14px}
+  .subblk h3{margin:0 0 8px;font-weight:normal;font-size:20px}
+  .row3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}
+  @media (max-width:560px){.row3{grid-template-columns:1fr}}
+  .unit{display:flex;align-items:center;gap:8px;font-size:20px}
+
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(90,70,54,.35);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .mask.show{display:flex}
+  .modal{background:#fff;border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);width:min(680px,100%);max-height:92vh;overflow:auto;padding:24px 28px}
+  .modal h2{margin:0 0 14px;font-weight:normal;font-size:28px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:18px;margin-bottom:6px}
+  .field input,.field select{
+    font-family:inherit;font-size:20px;color:var(--ink);width:100%;padding:10px 14px;border:3px solid var(--ink);border-radius:16px;background:#fffdf8;outline:none;
+  }
+  .field input:focus{background:var(--sun-l)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .quick button{font-family:inherit;font-size:16px;border:2px solid var(--ink);background:var(--mint-l);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--ink)}
+  .quick.qexam button{background:var(--pink-l)}
+  .hint{font-size:14px;color:var(--soft);margin-top:4px}
+  .modal .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+  .check{display:flex;align-items:center;gap:8px;font-size:18px}
+  .check input{width:22px;height:22px}
+
+  /* time up overlay */
+  .timeup{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:30;background:rgba(255,248,236,.86);cursor:pointer}
+  .timeup.show{display:flex;animation:autohide 0s linear 5.2s forwards}
+  @keyframes autohide{to{visibility:hidden;opacity:0;pointer-events:none}}
+  .timeup .box{text-align:center;background:#fff;border:5px solid var(--ink);border-radius:40px;box-shadow:0 10px 0 var(--ink);padding:40px 60px;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+  .timeup .bell{font-size:clamp(70px,10cqw,140px);display:inline-block;animation:ring .5s ease-in-out infinite}
+  .timeup h2{font-size:clamp(48px,7cqw,110px);margin:10px 0 0;font-weight:normal;letter-spacing:6px}
+  .timeup p{font-size:clamp(22px,2.4cqw,36px);margin:10px 0 0}
+  .timeup small{display:block;margin-top:18px;color:var(--soft);font-size:16px}
+  .timeup.warn h2{font-size:clamp(40px,5.6cqw,88px)}
+  @keyframes pop{from{transform:scale(.4);opacity:0}}
+  @keyframes ring{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+  .btn .bi,.sync .bi,.sound-hint .bi{width:1.3em;height:1.3em;vertical-align:-.3em;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <svg class="badge" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="10" y="6" width="44" height="54" rx="8" fill="#ffe1e8" stroke="#5a4636" stroke-width="3"/>
+        <rect x="22" y="2" width="20" height="10" rx="4" fill="#ffd166" stroke="#5a4636" stroke-width="3"/>
+        <path d="M19 26l4 4 7-8" fill="none" stroke="#7fd8be" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="34" y1="27" x2="46" y2="27" stroke="#5a4636" stroke-width="3" stroke-linecap="round"/>
+        <path d="M19 44l4 4 7-8" fill="none" stroke="#7fd8be" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="34" y1="45" x2="46" y2="45" stroke="#5a4636" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <h1><span id="examName">期中定期評量</span></h1>
+    </div>
+    <div class="clock">
+      <div class="date" id="date"></div>
+      <div class="now" id="now">--:--:--</div>
+    </div>
+    <div class="hint-wrap"><div class="sound-hint" id="soundHint"><svg class="bi" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 24h10l14-12v40L18 40H8z" fill="#8ecbff" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 24c4 4 4 12 0 16M48 18c8 8 8 20 0 28" fill="none" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>點我啟用叮咚聲</div></div>
+  </header>
+
+  <main>
+    <section class="card exam">
+      <div class="tag" id="subTag">考試科目</div>
+      <div class="subject-row">
+        <div class="subject" id="subject">數學</div>
+        <div class="period" id="period">08:10 – 09:00</div>
+        <button class="abtn" id="playBtn" type="button" hidden></button>
+      </div>
+      <div class="status" id="status"><span id="statusLbl">距離考試結束還有</span><span class="big" id="remain">--:--</span></div>
+      <div class="track-wrap">
+        <div class="runner" id="runner">
+          <svg viewBox="0 0 80 72" aria-hidden="true">
+            <ellipse cx="40" cy="40" rx="26" ry="24" fill="#ffd166" stroke="#5a4636" stroke-width="3"/>
+            <path d="M34 17c2-8 8-10 10-6-4 0-6 3-6 6" fill="#ffd166" stroke="#5a4636" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="50" cy="34" r="3.5" fill="#5a4636"/>
+            <circle cx="51" cy="33" r="1.2" fill="#fff"/>
+            <ellipse cx="54" cy="44" rx="5" ry="3" fill="#ff9bb3" opacity=".8"/>
+            <path d="M64 37l9 3-9 4z" fill="#ff9f43" stroke="#5a4636" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M22 40c-6 2-8 8-4 12 4-1 8-5 8-9" fill="#ffc94d" stroke="#5a4636" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M34 62v7M46 62v7M31 69h6M43 69h6" stroke="#ff9f43" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="track"><div class="fill" id="fill"></div></div>
+        <svg class="goal" viewBox="0 0 48 56" aria-hidden="true" style="top:clamp(-4px,0cqw,0px)">
+          <line x1="8" y1="4" x2="8" y2="54" stroke="#5a4636" stroke-width="4" stroke-linecap="round"/>
+          <path d="M10 6h30l-7 9 7 9H10z" fill="#ff9bb3" stroke="#5a4636" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="ticks"><span id="tStart">08:10</span><span id="tPct">0%</span><span id="tEnd">09:00</span></div>
+    </section>
+
+    <section class="card att">
+      <div class="tag">出缺席</div>
+      <div class="nums">
+        <div class="num a"><div class="lbl">應到</div><div class="val"><span id="expected">0</span><small>人</small></div></div>
+        <div class="num b"><div class="lbl">實到</div><div class="val"><span id="actual">0</span><small>人</small></div></div>
+      </div>
+      <div class="absent">
+        <div class="lbl">缺席座號 <small id="absentCount"></small></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="memo" id="memoBox">
+        <div class="lbl">小叮嚀</div>
+        <div class="memo-tx" id="footer"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="sched" id="sched"></section>
+
+
+  <div class="tools">
+    <button class="btn sun" type="button" onclick="try{parent.postMessage('closeBoard','*')}catch(e){}"><svg class="bi" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30L32 10l24 20" fill="none" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="14" y="28" width="36" height="28" rx="5" fill="#ffe1e8" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="27" y="40" width="10" height="16" rx="3" fill="#ffd166" stroke="#5a4636" stroke-width="3"/></svg>回主畫面</button>
+    <button class="btn pink" id="openSet"><svg class="bi" viewBox="0 0 64 64" aria-hidden="true"><path d="M28 6h8l1.5 7 5 2 6-4 5.6 5.6-4 6 2 5 7 1.5v8l-7 1.5-2 5 4 6-5.6 5.6-6-4-5 2L36 58h-8l-1.5-7-5-2-6 4-5.6-5.6 4-6-2-5L5 36v-8l7-1.5 2-5-4-6L15.6 10l6 4 5-2z" fill="#ffd166" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="8" fill="#fff" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>設定</button>
+    <button class="btn sun" id="testSound"><svg class="bi" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8c-10 0-16 8-16 18v10l-6 8h44l-6-8V26c0-10-6-18-16-18z" fill="#ffd166" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 50a6 6 0 0 0 12 0" fill="#fff2c9" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="7" r="3" fill="#ffd166" stroke="#5a4636" stroke-width="3"/></svg>測試叮咚聲</button>
+    <button class="btn sky" id="fs">⛶ 全螢幕</button>
+    <button class="btn mint" id="bpmfBtn">ㄅ 注音：開</button>
+    <div class="credit"><svg viewBox="0 0 64 64" aria-hidden="true" style="width:1.3em;height:1.3em;vertical-align:-.3em;margin-right:4px"><path d="M32 36v22" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 50c-6-8-14-8-18-6 4 6 10 8 18 6zM32 46c6-6 12-6 16-4-3 5-9 7-16 4z" fill="#7fd8be" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 14l7 7 7-12 7 12 7-7v12c0 8-6 14-14 14s-14-6-14-14z" fill="#ff9bb3" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>丁丁老師設計</div>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="mask" id="mask">
+  <div class="modal" role="dialog" aria-label="設定">
+    <h2><svg class="bi" viewBox="0 0 64 64" aria-hidden="true" style="width:1.2em;height:1.2em;vertical-align:-.22em;margin-right:6px"><path d="M28 6h8l1.5 7 5 2 6-4 5.6 5.6-4 6 2 5 7 1.5v8l-7 1.5-2 5 4 6-5.6 5.6-6-4-5 2L36 58h-8l-1.5-7-5-2-6 4-5.6-5.6 4-6-2-5L5 36v-8l7-1.5 2-5-4-6L15.6 10l6 4 5-2z" fill="#ffd166" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="8" fill="#fff" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>考場設定</h2>
+    <div class="field">
+      <label>考試名稱</label>
+      <input id="iExam" placeholder="例如：期中定期評量">
+      <div class="quick qexam" data-target="iExam">
+        <button>期中定期評量</button><button>期末定期評量</button><button>第一次段考</button><button>第二次段考</button><button>小考</button>
+      </div>
+    </div>
+    <div class="daytabs" id="dayTabs">
+      <button type="button" data-day="0" class="on">第一天</button>
+      <button type="button" data-day="1">第二天</button>
+    </div>
+    <div class="field"><label>考試日期</label><input id="iDate" type="date">
+      <div class="hint">填了日期，看板到那一天會自動顯示那天的考程；只考一天的話，第二天留空就好。</div></div>
+    <div id="subBlocks"></div>
+    <div style="text-align:right;margin:-4px 0 14px"><button type="button" class="btn sun" id="resetSubj" style="font-size:16px;padding:6px 14px">↺ 恢復預設科目和時間</button></div>
+    <div class="row">
+      <div class="field"><label>應到人數</label><input id="iExpected" type="number" min="0" inputmode="numeric"></div>
+      <div class="field"><label>實到人數</label><input id="iActual" type="number" min="0" inputmode="numeric" placeholder="自動計算">
+        <div class="hint">留空會自動用「應到 − 缺席」計算</div></div>
+    </div>
+    <div class="field">
+      <label>缺席座號</label>
+      <input id="iAbsent" placeholder="例如：3, 12, 25（空白或逗號分隔）">
+      <div id="reasonRows"></div>
+    </div>
+    <div class="field">
+      <label>結束前提醒（都填 0 就不提醒）</label>
+      <div class="row">
+        <div class="unit"><input id="iWarnM" type="number" min="0" inputmode="numeric"> 分</div>
+        <div class="unit"><input id="iWarnS" type="number" min="0" max="59" inputmode="numeric"> 秒</div>
+      </div>
+    </div>
+    <div class="field"><label>小叮嚀（顯示在缺席座號下面，可以按 Enter 換行）</label><textarea id="iFooter" rows="4" placeholder="例如：\n寫完記得檢查姓名與座號\n不會的題目先跳過，最後再回來寫"></textarea></div>
+    <label class="check"><input type="checkbox" id="iSound"> 時間到播放叮咚聲</label>
+    <label class="check" style="margin-top:8px"><input type="checkbox" id="iBpmf"> 看板國字加注音</label>
+    <div class="actions">
+      <button class="btn" id="cancelSet">取消</button>
+      <button class="btn mint" id="saveSet"><svg viewBox="0 0 64 64" aria-hidden="true" style="width:1.3em;height:1.3em;vertical-align:-.3em;margin-right:4px"><circle cx="32" cy="32" r="24" fill="#7fd8be" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 33l8 8 16-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>套用</button>
+    </div>
+  </div>
+</div>
+
+<!-- time up -->
+<div class="timeup" id="timeup">
+  <div class="box">
+    <div class="bell">🔔</div>
+    <h2 id="tuTitle">時間到！</h2>
+    <p id="tuMsg">請停筆，把考卷蓋起來 ✋</p>
+    <small>5 秒後自動關閉（也可以點一下關閉）</small>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const QUICK = ['國語','數學','英語','自然','社會','國文','英文','生活'];
+  const DEF = {
+    exam:'期中定期評量',
+    subjects:[
+      {name:'英語', start:'08:45', end:'09:25'},
+      {name:'自然', start:'09:35', end:'10:15'},
+      {name:'國語', start:'10:30', end:'11:10'}
+    ],
+    subjects2:[
+      {name:'社會', start:'08:45', end:'09:25'},
+      {name:'數學', start:'09:35', end:'10:15'}
+    ],
+    expected:30, actual:'', absent:'', warnSec:300, sound:true, bpmf:true, subjReset1:true,
+    footer:'✏️ 寫完記得檢查姓名與座號喔 ✏️'
+  };
+  let S = JSON.parse(JSON.stringify(DEF));
+  let needSave = false;
+  try{
+    const raw = localStorage.getItem('examBoard');
+    if(raw){
+      const p = JSON.parse(raw);
+      if(!p.subjects && p.subject) p.subjects = [{name:p.subject, start:p.start, end:p.end}];
+      if(p.warnSec == null && p.warn != null) p.warnSec = p.warn * 60;
+      if(p.exam === '期中考') p.exam = '期中定期評量';
+      if(p.exam === '期末考') p.exam = '期末定期評量';
+      // 舊預設科目（國語、數學、英語）→ 新預設（英語、自然、國語）
+      if(Array.isArray(p.subjects) && p.subjects.map(x=>x&&x.name).join() === '國語,數學,英語'){
+        ['英語','自然','國語'].forEach((n,i)=>{ p.subjects[i].name = n; });
+      }
+      // 一次性：把科目和時間重設為預設值（其他設定保留）
+      if(!p.subjReset1){ p.subjects = JSON.parse(JSON.stringify(DEF.subjects)); p.subjReset1 = true; needSave = true; }
+      // 第二、三科舊預設時間 → 新預設時間（2026/11/2 調整）
+      if(Array.isArray(p.subjects)){
+        const s1 = p.subjects[1], s2 = p.subjects[2];
+        if(s1 && s1.start === '10:30' && s1.end === '11:10' && s2 && s2.start === '11:20' && s2.end === '12:00'){
+          s1.start = '09:35'; s1.end = '10:15'; s2.start = '10:30'; s2.end = '11:10'; needSave = true;
+        }
+      }
+      S = Object.assign(S, p);
+    }
+  }catch(e){}
+  const four = arr=>{ arr = Array.isArray(arr) ? arr.slice(0,4).map(x=>({name:String(x&&x.name||''), start:String(x&&x.start||''), end:String(x&&x.end||''), audio:String(x&&x.audio||'')})) : []; while(arr.length < 4) arr.push({name:'', start:'', end:'', audio:''}); return arr; };
+  // 兩天考程：S.days = [{date, subjects}, {date, subjects}]
+  if(!Array.isArray(S.days) || !S.days.length){ S.days = [{date:'', subjects:S.subjects}, {date:'', subjects:[]}]; needSave = true; }
+  while(S.days.length < 2) S.days.push({date:'', subjects:[]});
+  S.days = S.days.slice(0,2).map(d=>({date:String(d&&d.date||''), subjects:four(d&&d.subjects)}));
+  // 一次性：第二天還是空的，就放入預設（社會、數學）
+  if(!S.day2Def1){ if(!S.days[1].subjects.some(x=>x.name.trim())) S.days[1].subjects = four(DEF.subjects2); S.day2Def1 = true; needSave = true; }
+  S.subjects = S.days[0].subjects;
+  function save(){ try{ localStorage.setItem('examBoard', JSON.stringify(S)); }catch(e){} }
+  if(needSave) save();
+
+  /* ---------- audio ---------- */
+  let ctx = null;
+  function unlock(){
+    try{
+      if(!ctx){ const AC = window.AudioContext || window.webkitAudioContext; if(AC) ctx = new AC(); }
+      if(ctx && ctx.state === 'suspended') ctx.resume();
+    }catch(e){}
+    setTimeout(updateHint, 100);
+  }
+  function updateHint(){ $('soundHint').classList.toggle('hide', !!(ctx && ctx.state === 'running') || !S.sound); }
+  function note(freq, t, dur, vol){
+    const g = ctx.createGain(); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    [[1,1],[2,0.25],[3,0.08]].forEach(([m,a])=>{
+      const o = ctx.createOscillator(); const og = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq*m; og.gain.value = a;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
+  function dingdong(times){
+    if(!ctx || !S.sound) return;
+    if(ctx.state === 'suspended') ctx.resume();
+    const t0 = ctx.currentTime + 0.05;
+    for(let i=0;i<times;i++){
+      const t = t0 + i*1.9;
+      note(659.25, t, 1.4, 0.5);       // 叮 E5
+      note(523.25, t + 0.6, 1.8, 0.5); // 咚 C5
+    }
+  }
+  function softDing(){
+    if(!ctx || !S.sound) return;
+    if(ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime + 0.05;
+    note(783.99, t, 1.0, 0.35); note(659.25, t+0.35, 1.2, 0.35);
+  }
+  document.addEventListener('pointerdown', unlock);
+  document.addEventListener('keydown', unlock);
+  $('soundHint').addEventListener('click', ()=>{ unlock(); softDing(); });
+  $('testSound').addEventListener('click', ()=>{ unlock(); setTimeout(()=>dingdong(1), 60); });
+
+  /* ---------- 破音字校正（注音字型的異體選擇器） ---------- */
+  const FIX = [
+    [/音樂|樂(?=[器團曲譜隊章])|(?<=[國管弦聲器])樂/g, m=>m + '\u{E01E1}'],                // 音樂、樂器… → ㄩㄝˋ
+    [/評量/g, '評量\u{E01E1}'],                                   // 量 → ㄌㄧㄤˊ
+    [/(記|覺|曉|懂)得/g, '$1得\u{E01E1}'],                         // 得 → ˙ㄉㄜ
+    [/(公|病|喪|事|請|休|放|寒|暑|產|婚|補|陪產|生理|颱風)假/g, '$1假\u{E01E1}'],  // 假 → ㄐㄧㄚˋ
+    [/一(?=[下步次個定件塊樣串])/g, '一\u{E01E1}'],                // 一下、一步… → ㄧˊ
+    [/([上下])一(?=[節組堂課])/g, '$1一\u{E01E2}'],                // 下一節、上一組 → ㄧˋ
+    [/(椅|桌|筷|盤|杯|袋|帽|鞋|襪|孩|兒|樣|鼻|肚|句|本|日|房|箱|夾|梳|鏡)子/g, '$1子\u{E01E1}']  // 椅子… → ˙ㄗ
+  ];
+  function zy(s){ s = String(s||''); if(!S.bpmf) return s; FIX.forEach(([re,r])=>{ s = s.replace(re, r); }); return s; }
+
+  /* ---------- helpers ---------- */
+  const pad = n => String(n).padStart(2,'0');
+  function toDate(hhmm){
+    if(!hhmm) return null;
+    const [h,m] = hhmm.split(':').map(Number); if(isNaN(h)||isNaN(m)) return null;
+    const d = new Date(); d.setHours(h, m, 0, 0); return d.getTime();
+  }
+  function fmt(ms){
+    const s = Math.max(0, Math.ceil(ms/1000));
+    const h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = s%60;
+    return h ? h + ':' + pad(m) + ':' + pad(sec) : pad(m) + ':' + pad(sec);
+  }
+  function fmtWarn(sec){
+    const m = Math.floor(sec/60), s = sec%60;
+    return (m ? m + ' 分' : '') + (m && s ? ' ' : '') + (s ? s + ' 秒' : '') || '0 秒';
+  }
+  function parseAbsent(str){
+    const set = new Set();
+    String(str||'').split(/[\s,，、;；]+/).forEach(x=>{ const n = parseInt(x,10); if(!isNaN(n) && n>0) set.add(n); });
+    return [...set].sort((a,b)=>a-b);
+  }
+  function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  function used(d){ return d.subjects.some(x=>(x.name||'').trim() && x.start && x.end); }
+  function activeDay(){
+    const today = ymd(new Date()), D = S.days;
+    const i = D.findIndex(d=>d.date === today && used(d));
+    if(i >= 0) return {i, mode:'today'};
+    const dated = D.map((d,k)=>({d,k})).filter(o=>o.d.date && used(o.d));
+    if(!dated.length){ const k = D.findIndex(used); return {i: k < 0 ? 0 : k, mode:'today'}; }
+    const fut = dated.filter(o=>o.d.date > today).sort((a,b)=>a.d.date < b.d.date ? -1 : 1);
+    if(fut.length) return {i:fut[0].k, mode:'future'};
+    const past = dated.sort((a,b)=>a.d.date < b.d.date ? 1 : -1);
+    return {i:past[0].k, mode:'past'};
+  }
+  function twoDays(){ return S.days.filter(d=>used(d) && d.date).length > 1; }
+  function dayLabel(i){ return '第' + ['一','二'][i] + '天'; }
+  function fmtDate(str){ const p = String(str).split('-').map(Number); if(p.length < 3) return ''; const d = new Date(p[0], p[1]-1, p[2]); return (d.getMonth()+1) + ' 月 ' + d.getDate() + ' 日（星期' + W[d.getDay()] + '）'; }
+  function list(dayIdx){
+    const di = dayIdx == null ? activeDay().i : dayIdx, day = S.days[di];
+    return day.subjects
+      .map((x,i)=>({name:(x.name||'').trim(), start:x.start, end:x.end, s:toDate(x.start), e:toDate(x.end), k:di+'-'+i, audio:x.audio||''}))
+      .filter(x=>x.name && x.s && x.e && x.e > x.s)
+      .sort((a,b)=>a.s-b.s);
+  }
+
+  /* ---------- static render ---------- */
+  function render(){
+    $('examName').textContent = zy(S.exam || '考試');
+    const abs = parseAbsent(S.absent);
+    const exp = Math.max(0, parseInt(S.expected,10) || 0);
+    const act = (S.actual === '' || S.actual == null || isNaN(parseInt(S.actual,10))) ? Math.max(0, exp - abs.length) : parseInt(S.actual,10);
+    $('expected').textContent = exp;
+    $('actual').textContent = act;
+    $('absentCount').textContent = abs.length ? '共 ' + abs.length + ' 人' : '';
+    const chips = $('chips'); chips.innerHTML = '';
+    if(abs.length){
+      abs.forEach((n,i)=>{
+        const d = document.createElement('div'); d.className='chip'; d.textContent=n;
+        d.style.background = ['#fff','var(--sun-l)','var(--sky-l)'][i%3];
+        const why = (S.reasons && S.reasons[n] || '').trim();
+        if(why){
+          const w = document.createElement('div'); w.className='ab';
+          const t = document.createElement('span'); t.className='why'; t.textContent = zy(why);
+          w.appendChild(d); w.appendChild(t); chips.appendChild(w);
+        } else chips.appendChild(d);
+      });
+    }else{
+      const d = document.createElement('div'); d.className='allhere'; d.textContent='🎉 全班到齊！'; chips.appendChild(d);
+    }
+    $('footer').textContent = zy(S.footer || '');
+    $('memoBox').classList.toggle('empty', !String(S.footer||'').trim());
+    document.body.classList.toggle('bpmf', !!S.bpmf);
+    $('bpmfBtn').textContent = 'ㄅ 注音：' + (S.bpmf ? '開' : '關');
+    lastSig = '';
+    updateHint();
+  }
+
+  /* ---------- timer ---------- */
+  const W = ['日','一','二','三','四','五','六'];
+  let prev = Date.now();
+  let lastSig = '';
+
+  function tick(){
+    const now = new Date(); const t = now.getTime();
+    $('date').textContent = (now.getMonth()+1) + ' 月 ' + now.getDate() + ' 日　星期' + W[now.getDay()];
+    $('now').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+
+    if(hideAt && t >= hideAt) hideTimeup();   // 保險：每次更新時鐘都檢查要不要關閉提醒
+    const AD = activeDay();
+    const L = AD.mode === 'today' ? list(AD.i) : [];
+    const dayTag = twoDays() ? dayLabel(AD.i) + '｜' : '';
+    if(AD.mode !== 'today'){
+      const LL = list(AD.i), first = LL[0], status0 = $('status'), fill0 = $('fill');
+      status0.classList.remove('urgent'); fill0.classList.remove('urgent','done');
+      $('subTag').textContent = dayTag + (AD.mode === 'future' ? '下次考試' : '考試結束');
+      $('subject').textContent = first ? zy(first.name) : '—'; setPlay(first);
+      $('period').textContent = first ? first.start + ' – ' + first.end : '--:-- – --:--';
+      $('tStart').textContent = first ? first.start : '--:--'; $('tEnd').textContent = first ? first.end : '--:--';
+      if(AD.mode === 'future'){
+        $('statusLbl').textContent = '考試日是 ' + fmtDate(S.days[AD.i].date) + '，加油！';
+        $('remain').textContent = ''; setPct(0);
+      }else{
+        $('statusLbl').textContent = '這次的考試全部結束囉！辛苦了';
+        $('remain').textContent = '🎉'; setPct(1); fill0.classList.add('done');
+      }
+      $('runner').classList.add('idle');
+      renderSched(LL, -1, AD.mode === 'future' ? -Infinity : Infinity);
+      prev = t; return;
+    }
+    const w = Math.max(0, S.warnSec|0) * 1000;
+
+    // events (only fire when the moment is crossed while the page is open)
+    L.forEach(x=>{
+      if(prev < x.s && t >= x.s) softDing();
+      if(w > 0 && w < x.e - x.s && prev < x.e - w && t >= x.e - w){ softDing(); showTimeup(true, x); }
+      if(prev < x.e && t >= x.e){ dingdong(3); showTimeup(false, x); }
+    });
+
+    const status = $('status'), fill = $('fill'), runner = $('runner');
+    status.classList.remove('urgent'); fill.classList.remove('urgent','done');
+
+    if(!L.length){
+      $('subTag').textContent = dayTag + '考試科目';
+      $('subject').textContent = '—'; setPlay(null);
+      $('period').textContent = '--:-- – --:--';
+      $('tStart').textContent = '--:--'; $('tEnd').textContent = '--:--';
+      $('statusLbl').textContent = '請到「設定」輸入科目和考試時間';
+      $('remain').textContent = ''; setPct(0); runner.classList.add('idle');
+      renderSched(L, -1, t); prev = t; return;
+    }
+
+    let idx = L.findIndex(x => t < x.e);
+    const allDone = idx === -1;
+    if(allDone) idx = L.length - 1;
+    const cur = L[idx];
+
+    $('subTag').textContent = dayTag + (L.length > 1 ? '第 ' + (idx+1) + ' 科 / 共 ' + L.length + ' 科' : '考試科目');
+    $('subject').textContent = zy(cur.name); setPlay(cur);
+    $('period').textContent = cur.start + ' – ' + cur.end;
+    $('tStart').textContent = cur.start; $('tEnd').textContent = cur.end;
+    document.title = (S.exam||'考試') + '｜' + cur.name;
+
+    if(allDone){
+      const nextDay = S.days.findIndex((d,k)=>k !== AD.i && used(d) && d.date && d.date > ymd(now));
+      $('statusLbl').textContent = nextDay >= 0 ? '今天考完囉！' + dayLabel(nextDay) + '是 ' + fmtDate(S.days[nextDay].date) : '今天的考試全部結束囉！辛苦了';
+      $('remain').textContent = '🎉';
+      setPct(1); fill.classList.add('done'); runner.classList.add('idle');
+    }else if(t < cur.s){
+      $('statusLbl').textContent = idx > 0 ? '下課休息～距離下一科開始還有' : '距離考試開始還有';
+      $('remain').textContent = fmt(cur.s - t);
+      setPct(0); runner.classList.add('idle');
+    }else{
+      const left = cur.e - t;
+      $('statusLbl').textContent = '距離考試結束還有';
+      $('remain').textContent = fmt(left);
+      setPct((t - cur.s) / (cur.e - cur.s));
+      runner.classList.remove('idle');
+      if(left <= Math.max(w, 300000)){ status.classList.add('urgent'); fill.classList.add('urgent'); }
+    }
+    renderSched(L, allDone ? L.length : idx, t);
+    prev = t;
+  }
+
+  function renderSched(L, idx, t){
+    const box = $('sched');
+    const items = L.map((x,i)=>{
+      let cls, st;
+      if(t >= x.e){ cls='done'; st='已結束 ✅'; }
+      else if(i === idx && t >= x.s){ cls='now'; st='考試中 ✏️'; }
+      else if(i === idx){ cls='now'; st='下一科 ⏳'; }
+      else { cls='wait'; st='待考 ⏳'; }
+      return {cls, st, x};
+    });
+    const sig = items.map(o=>o.cls+o.st+o.x.name+o.x.start+o.x.end+o.x.audio).join('|');
+    if(sig === lastSig) return;
+    lastSig = sig;
+    box.innerHTML = '';
+    box.style.display = L.length ? '' : 'none';
+    box.style.setProperty('--n', Math.max(1, L.length));
+    items.forEach(o=>{
+      const d = document.createElement('div'); d.className = 'sc ' + o.cls;
+      const l = document.createElement('div');
+      const n = document.createElement('div'); n.className='n'; n.textContent = zy(o.x.name);
+      const tm = document.createElement('div'); tm.className='tm'; tm.textContent = o.x.start + ' – ' + o.x.end;
+      l.appendChild(n); l.appendChild(tm);
+      if(o.x.audio){ const ab = document.createElement('button'); ab.type='button'; ab.className='abtn'; ab.dataset.akey = o.x.k; l.appendChild(ab); }
+      const st = document.createElement('div'); st.className='st'; st.textContent = o.st;
+      d.appendChild(l); d.appendChild(st); box.appendChild(d);
+    });
+    paintPlay();
+  }
+
+  function setPct(p){
+    p = Math.min(1, Math.max(0, p));
+    $('fill').style.width = (p*100) + '%';
+    $('runner').style.left = 'calc(' + (p*100) + '% * 0.94 + 3%)';
+    $('tPct').textContent = Math.floor(p*100) + '%';
+  }
+  let hideTimer = null, hideAt = 0;
+  function hideTimeup(){ hideAt = 0; $('timeup').classList.remove('show'); }
+  function showTimeup(warn, x){
+    const box = $('timeup');
+    box.classList.toggle('warn', warn);
+    $('tuTitle').textContent = warn ? x.name + ' 剩下 ' + fmtWarn(S.warnSec|0) + '！' : x.name + ' 時間到！';
+    $('tuMsg').textContent = warn ? '檢查一下有沒有漏寫的題目喔 👀' : '請停筆，把考卷蓋起來 ✋';
+    box.classList.remove('show'); void box.offsetWidth;   // 重新啟動自動隱藏動畫
+    box.classList.add('show');
+    hideAt = Date.now() + 5000;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hideTimeup, 5000);
+  }
+  $('timeup').addEventListener('click', hideTimeup);
+
+  /* ---------- 考科音檔（存在這台電腦的瀏覽器裡） ---------- */
+  const IDB = (()=>{
+    let dbp = null;
+    function db(){ if(!dbp) dbp = new Promise((res,rej)=>{ try{ const r = indexedDB.open('examAudio', 1); r.onupgradeneeded = ()=>r.result.createObjectStore('files'); r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error); }catch(e){ rej(e); } }); return dbp; }
+    function op(mode, fn){ return db().then(d=>new Promise((res,rej)=>{ const tx = d.transaction('files', mode), st = tx.objectStore('files'); const r = fn(st); tx.oncomplete = ()=>res(r && r.result); tx.onerror = ()=>rej(tx.error); })); }
+    return { get:k=>op('readonly', st=>st.get(k)), put:(k,v)=>op('readwrite', st=>st.put(v,k)), del:k=>op('readwrite', st=>st.delete(k)) };
+  })();
+  const player = new Audio(); let playKey = '', playUrl = '';
+  function stopAudio(){ try{ player.pause(); }catch(e){} if(playUrl){ URL.revokeObjectURL(playUrl); playUrl = ''; } playKey = ''; paintPlay(); paintAud(); }
+  async function playBlob(key, blob){
+    stopAudio(); if(!blob){ alert('找不到這個音檔，請到「設定」重新選擇一次。'); return; }
+    playUrl = URL.createObjectURL(blob); player.src = playUrl; playKey = key;
+    try{ await player.play(); }catch(e){ playKey = ''; alert('音檔無法播放，請換一個檔案（建議用 mp3）。'); }
+    paintPlay(); paintAud();
+  }
+  async function toggle(key){
+    if(playKey === key){ if(player.paused) player.play().catch(()=>{}); else player.pause(); paintPlay(); paintAud(); return; }
+    let rec = null; try{ rec = await IDB.get(key); }catch(e){}
+    playBlob(key, rec && rec.blob);
+  }
+  player.addEventListener('ended', ()=>{ player.currentTime = 0; stopAudio(); });
+  player.addEventListener('timeupdate', ()=>paintPlay());
+  const mmss = v=>{ v = Math.max(0, Math.floor(v||0)); return Math.floor(v/60) + ':' + pad(v%60); };
+  function btnHTML(key, label){
+    const on = playKey === key && !player.paused;
+    let t = label;
+    if(playKey === key){ const left = (player.duration||0) - (player.currentTime||0); t = (on ? '暫停' : '繼續播放') + (isFinite(left) && left > 0 ? '　剩 ' + mmss(left) : ''); }
+    return [on, (on ? '<svg class="bi" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#ffd166" stroke="#5a4636" stroke-width="4"/><rect x="22" y="20" width="7" height="24" rx="2" fill="#fff" stroke="#5a4636" stroke-width="3.5"/><rect x="35" y="20" width="7" height="24" rx="2" fill="#fff" stroke="#5a4636" stroke-width="3.5"/></svg>' : '<svg class="bi" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#ff9bb3" stroke="#5a4636" stroke-width="4"/><path d="M26 20l18 12-18 12z" fill="#fff" stroke="#5a4636" stroke-width="4" stroke-linejoin="round"/></svg>') + t];
+  }
+  let mainItem = null;
+  function setPlay(item){ mainItem = item && item.audio ? item : null; paintPlay(); }
+  function paintPlay(){
+    const b = $('playBtn');
+    if(mainItem){ const [on,h] = btnHTML(mainItem.k, '播放音檔'); b.hidden = false; b.dataset.akey = mainItem.k; if(b.innerHTML !== h) b.innerHTML = h; b.classList.toggle('on', playKey === mainItem.k); }
+    else{ b.hidden = true; b.dataset.akey = ''; }
+    document.querySelectorAll('#sched .abtn').forEach(x=>{ const [on,h] = btnHTML(x.dataset.akey, '播放'); if(x.innerHTML !== h) x.innerHTML = h; x.classList.toggle('on', playKey === x.dataset.akey); });
+  }
+  document.addEventListener('click', e=>{ const b = e.target.closest('.abtn'); if(b && b.dataset.akey){ e.preventDefault(); unlock(); toggle(b.dataset.akey); } });
+
+  // 設定裡的音檔（按「套用」才真正存起來）
+  let draftAudio = {};
+  function paintAud(){
+    if(!draftDays.length) return;
+    for(let i=0;i<4;i++){
+      const x = draftDays[curDay].subjects[i] || {}, key = curDay + '-' + i, el = $('aName'+i); if(!el) continue;
+      el.textContent = x.audio ? x.audio : '沒有音檔';
+      $('aTry'+i).hidden = $('aDel'+i).hidden = !x.audio;
+      $('aTry'+i).textContent = (playKey === 'try' + key && !player.paused) ? '停止' : '試聽';
+    }
+  }
+  function bindAud(i){
+    $('aFile'+i).addEventListener('change', e=>{
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return;
+      if(f.size > 60*1024*1024){ alert('這個音檔太大了（超過 60MB），請換小一點的檔案。'); return; }
+      const key = curDay + '-' + i; draftAudio[key] = f; draftDays[curDay].subjects[i].audio = f.name; stopAudio(); paintAud();
+    });
+    $('aDel'+i).addEventListener('click', ()=>{ const key = curDay + '-' + i; draftAudio[key] = null; draftDays[curDay].subjects[i].audio = ''; stopAudio(); paintAud(); });
+    $('aTry'+i).addEventListener('click', async ()=>{
+      const key = curDay + '-' + i, tk = 'try' + key;
+      if(playKey === tk && !player.paused){ stopAudio(); return; }
+      unlock();
+      if(draftAudio[key]) return playBlob(tk, draftAudio[key]);
+      let rec = null; try{ rec = await IDB.get(key); }catch(e){}
+      playBlob(tk, rec && rec.blob);
+    });
+  }
+  async function commitAudio(){
+    const keys = Object.keys(draftAudio);
+    for(const k of keys){
+      try{ if(draftAudio[k]) await IDB.put(k, {blob:draftAudio[k], name:draftAudio[k].name}); else await IDB.del(k); }
+      catch(e){ alert('音檔存不進去（可能是瀏覽器空間不夠或是無痕模式），請換小一點的檔案再試一次。'); const [d,i] = k.split('-'); if(draftAudio[k]) draftDays[d].subjects[i].audio = ''; }
+    }
+    draftAudio = {};
+  }
+
+  /* ---------- settings modal ---------- */
+  (function buildBlocks(){
+    const wrap = $('subBlocks');
+    ['第一科','第二科','第三科','第四科'].forEach((title,i)=>{
+      const b = document.createElement('div'); b.className = 'subblk';
+      b.innerHTML =
+        '<h3>📘 ' + title + (i ? '<span style="font-size:15px;color:var(--soft)">（不考可留空）</span>' : '') + '</h3>' +
+        '<div class="row3">' +
+          '<div class="field"><label>科目</label><input id="iName'+i+'" placeholder="例如：數學"></div>' +
+          '<div class="field"><label>開始</label><input id="iStart'+i+'" type="time"></div>' +
+          '<div class="field"><label>結束</label><input id="iEnd'+i+'" type="time"></div>' +
+        '</div>' +
+        '<div class="quick" data-target="iName'+i+'" style="margin:-4px 0 10px">' +
+          QUICK.map(q=>'<button>'+q+'</button>').join('') + '<button>清除</button>' +
+        '</div>' +
+        '<div class="aud"><svg class="bi" viewBox="0 0 64 64" aria-hidden="true" style="width:1.2em;height:1.2em;vertical-align:-.25em;margin-right:4px"><path d="M26 46V14l26-6v32" fill="none" stroke="#5a4636" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="19" cy="47" rx="8" ry="6.5" fill="#ff9bb3" stroke="#5a4636" stroke-width="4"/><ellipse cx="45" cy="41" rx="8" ry="6.5" fill="#8ecbff" stroke="#5a4636" stroke-width="4"/></svg>音檔（可不放）：<span class="an" id="aName'+i+'">沒有音檔</span>' +
+          '<label class="pick">選擇音檔<input type="file" accept="audio/*" id="aFile'+i+'"></label>' +
+          '<button type="button" id="aTry'+i+'">試聽</button><button type="button" id="aDel'+i+'">移除</button>' +
+        '</div>';
+      wrap.appendChild(b);
+    });
+  })();
+  [0,1,2,3].forEach(bindAud);
+
+  const REASONS = ['病假','事假','公假','喪假','遲到','多元'];
+  let draftReasons = {};
+  function collectReasons(){
+    document.querySelectorAll('#reasonRows input').forEach(inp=>{ draftReasons[inp.dataset.no] = inp.value.trim(); });
+  }
+  function buildReasons(){
+    const box = $('reasonRows'); box.innerHTML = '';
+    parseAbsent($('iAbsent').value).forEach(n=>{
+      const r = document.createElement('div'); r.className='rrow';
+      const no = document.createElement('span'); no.className='no'; no.textContent = n + ' 號';
+      const inp = document.createElement('input'); inp.dataset.no = n; inp.placeholder = '缺席原因（可留空）'; inp.value = draftReasons[n] || '';
+      inp.style.cssText = 'font-size:18px;padding:6px 12px';
+      const q = document.createElement('div'); q.className='rq';
+      REASONS.forEach(x=>{ const b = document.createElement('button'); b.type='button'; b.textContent=x; b.onclick=()=>{ inp.value = x; draftReasons[n] = x; }; q.appendChild(b); });
+      r.appendChild(no); r.appendChild(inp); r.appendChild(q); box.appendChild(r);
+    });
+  }
+  $('iAbsent').addEventListener('input', ()=>{ collectReasons(); buildReasons(); });
+
+  let draftDays = [], curDay = 0;
+  function loadDay(){
+    const d = draftDays[curDay];
+    $('iDate').value = d.date || '';
+    d.subjects.forEach((x,i)=>{ $('iName'+i).value = x.name||''; $('iStart'+i).value = x.start||''; $('iEnd'+i).value = x.end||''; });
+    paintAud();
+    document.querySelectorAll('#dayTabs button').forEach(b=>b.classList.toggle('on', +b.dataset.day === curDay));
+  }
+  function collectDay(){
+    const d = draftDays[curDay];
+    d.date = $('iDate').value;
+    d.subjects = [0,1,2,3].map(i=>({name:$('iName'+i).value.trim(), start:$('iStart'+i).value, end:$('iEnd'+i).value, audio:(d.subjects[i]&&d.subjects[i].audio)||''}));
+  }
+  $('dayTabs').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    collectDay(); curDay = +b.dataset.day; loadDay();
+  });
+  function openSet(){
+    $('iExam').value = S.exam;
+    draftDays = JSON.parse(JSON.stringify(S.days)); draftAudio = {}; curDay = activeDay().i; loadDay();
+    $('iExpected').value = S.expected; $('iActual').value = S.actual;
+    $('iAbsent').value = S.absent;
+    draftReasons = Object.assign({}, S.reasons||{});
+    buildReasons();
+    const ws = Math.max(0, S.warnSec|0);
+    $('iWarnM').value = Math.floor(ws/60); $('iWarnS').value = ws%60;
+    $('iSound').checked = !!S.sound; $('iFooter').value = S.footer;
+    $('iBpmf').checked = !!S.bpmf;
+    $('mask').classList.add('show');
+  }
+  $('openSet').addEventListener('click', openSet);
+  $('resetSubj').addEventListener('click', ()=>{
+    const ds = curDay === 1 ? DEF.subjects2 : DEF.subjects;
+    ds.forEach((x,i)=>{ $('iName'+i).value = x.name; $('iStart'+i).value = x.start; $('iEnd'+i).value = x.end; });
+    for(let i=ds.length;i<4;i++){ $('iName'+i).value = ''; $('iStart'+i).value = ''; $('iEnd'+i).value = ''; }
+  });
+  $('cancelSet').addEventListener('click', ()=>{ stopAudio(); $('mask').classList.remove('show'); });
+  $('mask').addEventListener('click', e=>{ if(e.target === $('mask')){ stopAudio(); $('mask').classList.remove('show'); } });
+  document.addEventListener('click', e=>{
+    const q = e.target.closest('.quick');
+    if(q && e.target.tagName === 'BUTTON'){
+      e.preventDefault();
+      const v = e.target.textContent;
+      const inp = $(q.dataset.target);
+      if(v === '清除'){
+        inp.value = '';
+        const i = q.dataset.target.replace('iName','');
+        if($('iStart'+i)){ $('iStart'+i).value=''; $('iEnd'+i).value=''; }
+      } else inp.value = v;
+    }
+  });
+  $('saveSet').addEventListener('click', async ()=>{
+    stopAudio(); await commitAudio();
+    S.exam = $('iExam').value.trim();
+    collectDay(); S.days = draftDays; S.subjects = S.days[0].subjects;
+    S.expected = $('iExpected').value; S.actual = $('iActual').value.trim();
+    S.absent = $('iAbsent').value;
+    collectReasons();
+    S.reasons = {}; parseAbsent(S.absent).forEach(n=>{ if(draftReasons[n]) S.reasons[n] = draftReasons[n]; });
+    const m = Math.max(0, parseInt($('iWarnM').value,10) || 0);
+    const s = Math.max(0, parseInt($('iWarnS').value,10) || 0);
+    S.warnSec = m*60 + s;
+    S.sound = $('iSound').checked; S.footer = $('iFooter').value;
+    S.bpmf = $('iBpmf').checked;
+    save(); render(); prev = Date.now(); tick();
+    $('mask').classList.remove('show');
+  });
+
+  $('bpmfBtn').addEventListener('click', ()=>{ S.bpmf = !S.bpmf; save(); render(); });
+
+  /* ---------- fullscreen ---------- */
+  $('fs').addEventListener('click', ()=>{
+    try{
+      if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+      else document.exitFullscreen().catch(()=>{});
+    }catch(e){}
+  });
+
+  render(); tick(); setInterval(tick, 500);
+})();
+</script>
+<script src="emoji-icons.js"></script>
+<script src="fit.js" data-min="1001"></script>
+</body>
+</html>
